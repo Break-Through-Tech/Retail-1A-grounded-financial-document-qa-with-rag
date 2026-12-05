@@ -311,10 +311,6 @@ The 55% answer-accuracy and 85% citation-correctness targets cannot yet be repor
 9. Add a lightweight demo for browsing retrieved passages, citations, confidence, and abstention decisions.
 10. Finalize a license and add project-specific citations, acknowledgements, and a reproducible demo notebook.
 
-## License
-
-No repository license is currently declared. Licensing should be confirmed with the Challenge Advisor before publishing or redistributing the project.
-
 ## References
 
 - [FinanceBench: A New Benchmark for Financial Question Answering](https://arxiv.org/abs/2311.11944)
