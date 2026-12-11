@@ -1,0 +1,29 @@
+# Streamlit settings for the demo app (app.py).
+
+[browser]
+# Privacy: Streamlit would otherwise send usage statistics to its developers.
+gatherUsageStats = false
+
+[server]
+# Only this computer can open the app: not the venue Wi-Fi, and no macOS firewall prompt.
+address = "localhost"
+# The first launch would otherwise stop at an "Email:" prompt in the terminal.
+showEmailPrompt = false
+
+[client]
+# Hide the developer menu during the demo.
+toolbarMode = "minimal"
+
+[theme]
+# "Ledger paper": cool white page, pale green panel, deep green ink for actions.
+base = "light"
+primaryColor = "#1F5C4B"
+backgroundColor = "#FCFDFB"
+secondaryBackgroundColor = "#EDF2EE"
+textColor = "#1C2730"
+linkColor = "#1F5C4B"
+borderColor = "#C7D3CB"
+# Built-in fonts only, so the page looks the same with no internet.
+font = "sans-serif"
+headingFont = "serif"
+baseRadius = "small"
