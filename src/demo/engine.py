@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -41,6 +42,14 @@ REPLAY_RUNS = {
     True: P.ROOT / "results" / "dense_boost_think_qwen3-14b.jsonl",   # run 22
 }
 TYPED_ID = "typed-question"
+# Shown first in the example list, in this order (no label on the page). Each was right in
+# both run 19 and run 22, the company filter matched, and each was among the fastest:
+# PepsiCo restructuring FY2022 ($411M), Amazon FY2019 net income ($11,588M), Costco total
+# assets FY2021 ($59,268M), Amazon revenue change FY2016-17 (30.8%, shows a calculation),
+# AMD cash flow FY2022 (operating activities, $3,565M). See the project doc
+# claude/demo-app-stress-test.md.
+DEMO_PICKS = ("financebench_id_01328", "financebench_id_08286", "financebench_id_04209",
+              "financebench_id_08135", "financebench_id_01279")
 
 
 # ---------------------------------------------------------------- loading the filings
@@ -164,6 +173,23 @@ def search_scope(question: str, chunks: list[dict]) -> Scope:
                  searched_everything=not matched_any or (not companies and not years))
 
 
+def company_confirmed(scope: Scope) -> bool:
+    """Whether the filter pinned the question to a named company's filings.
+
+    When it didn't, the answer may come from any company, so the page must not present
+    it as a confirmed answer.
+    """
+    return bool(scope.companies) and not scope.searched_everything
+
+
+def wait_label(elapsed_s: float, think: bool) -> str:
+    """The chatbot-style status with a running timer, shown while the model answers."""
+    if elapsed_s < 1:
+        return "Searching the filings…"
+    minutes, seconds = divmod(int(elapsed_s), 60)
+    return f"{'Thinking' if think else 'Writing the answer'}… {minutes}:{seconds:02d}"
+
+
 # ---------------------------------------------------------------- example questions (dev only)
 
 @dataclass(frozen=True)
@@ -189,7 +215,8 @@ def load_examples(chunks: list[dict] | None) -> list[Example]:
     """
     have = None if chunks is None else {c["doc_name"] for c in chunks}
     rows = [r for r in _dev_rows().values() if have is None or r["doc_name"] in have]
-    rows.sort(key=lambda r: (r["company"], r["financebench_id"]))
+    first = {fid: n for n, fid in enumerate(DEMO_PICKS)}
+    rows.sort(key=lambda r: (first.get(r["financebench_id"], len(first)), r["company"], r["financebench_id"]))
     return [Example(r["financebench_id"], r["question"], r["company"], r["question_type"],
                     r["question_reasoning"]) for r in rows]
 
@@ -204,6 +231,11 @@ def answer_key(financebench_id: str) -> dict:
             "pages": sorted({e["evidence_page_num"] for e in row["evidence"]})}
 
 
+def gold_page_found(rows: list[dict], key: dict) -> bool:
+    """Whether any retrieved page (``pages_table`` rows) is one of the answer key's pages."""
+    return any(r["filing"] == key["doc_name"] and r["pdf_page"] - 1 in key["pages"] for r in rows)
+
+
 def load_replay(think: bool, runs: dict[bool, Path] = REPLAY_RUNS) -> dict[str, dict]:
     """Saved answers from run 19 (thinking off) or run 22 (thinking on), by question ID."""
     path = Path(runs[think])
@@ -214,6 +246,11 @@ def load_replay(think: bool, runs: dict[bool, Path] = REPLAY_RUNS) -> dict[str, 
     if outside:
         raise ValueError(f"{path.name} holds non-development questions, e.g. {outside[0]}")
     return {r["financebench_id"]: r for r in saved}
+
+
+def load_replay_meta(think: bool, runs: dict[bool, Path] = REPLAY_RUNS) -> dict:
+    """The settings recorded with run 19 or run 22 (the .meta.json beside its answers)."""
+    return json.loads(Path(runs[think]).with_suffix(".meta.json").read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------- the model
@@ -230,11 +267,11 @@ def ollama_status(model: str = MODEL) -> tuple[bool, str]:
     try:
         listed = ollama.Client(timeout=3).list()
     except Exception:
-        return False, "Ollama isn't running. Open the Ollama app (llama icon in the menu bar)."
+        return False, "Answer model offline: open the Ollama app"
     names = {m.model for m in listed.models}
     if model not in names and f"{model}:latest" not in names:
-        return False, f"Ollama is running, but {model} isn't downloaded. Run: ollama pull {model}"
-    return True, f"{model} ready"
+        return False, f"{model} isn't downloaded: run ollama pull {model}"
+    return True, "Answer model ready"
 
 
 # ---------------------------------------------------------------- one question
@@ -243,6 +280,10 @@ def ollama_status(model: str = MODEL) -> tuple[bool, str]:
 class Answer:
     response: dict                       # the pipeline's response (docs/response_structure.md)
     found: list[tuple[dict, float]]      # the pages search returned, best first, with scores
+    search_ms: float = 0.0               # time the search alone took
+    sent: int = 0                        # retrieved pages that fit in the model's prompt
+    prompt_tokens: int | None = None     # tokens the prompt used, as Ollama reports it
+    num_ctx: int = P.NUM_CTX             # the model's context window
 
 
 def ask(engine: Engine, question: str, llm: Any, example: Example | None = None) -> Answer:
@@ -252,10 +293,42 @@ def ask(engine: Engine, question: str, llm: Any, example: Example | None = None)
     fid = example.financebench_id if example else TYPED_ID
     meta = ({"question_type": example.question_type, "question_reasoning": example.question_reasoning}
             if example else {})
+    started = time.perf_counter()
     found = P.retrieve(question, engine.index, engine.chunks, engine.by_id, K, engine.page_tags)
+    search_ms = (time.perf_counter() - started) * 1000
+    num_ctx = getattr(llm, "num_ctx", P.NUM_CTX)
+    # The same room for pages that answer_question gives the prompt, so "sent" matches it.
+    extra_reply = getattr(llm, "reply_tokens", P.MAX_REPLY_TOKENS) - P.MAX_REPLY_TOKENS
+    sent = P.build_prompt(question, found, num_ctx - P.RESERVED_TOKENS - extra_reply)[2] if found else 0
     response = P.answer_question(fid, question, meta, engine.index, engine.chunks, engine.by_id,
                                  llm, K, engine.page_tags)
-    return Answer(response, found)
+    return Answer(response, found, search_ms, sent, getattr(llm, "last_prompt_tokens", None), num_ctx)
+
+
+def run_details(response: dict, think: bool, scope: Scope | None, answer: Answer | None = None,
+                saved: dict | None = None) -> list[tuple[str, str]]:
+    """(label, value) rows for the Run details panel, for a live or a replayed answer."""
+    on_off = lambda flag: "On" if flag else "Off"   # noqa: E731
+    latency_ms = response.get("latency_ms") or 0
+    rows: list[tuple[str, str]] = []
+    if answer is not None:
+        rows += [("Answer model", MODEL), ("Thinking", on_off(think)),
+                 ("Context window", f"{answer.num_ctx:,} tokens")]
+        if answer.prompt_tokens:
+            rows.append(("Prompt size", f"{answer.prompt_tokens:,} tokens"))
+        rows += [("Pages in the prompt", f"{answer.sent} of {len(answer.found)}"),
+                 ("Search time", f"{answer.search_ms / 1000:.2f} s"),
+                 ("Model time", f"{max(latency_ms - answer.search_ms, 0) / 1000:.1f} s")]
+    elif saved is not None:
+        num_ctx = (saved.get("options") or {}).get("num_ctx")
+        rows += [("Answer model", str(saved.get("model", MODEL))), ("Thinking", on_off(saved.get("think", think)))]
+        if num_ctx:
+            rows.append(("Context window", f"{num_ctx:,} tokens"))
+        rows += [("Recorded", str(saved.get("date", "unknown date"))), ("Time", f"{latency_ms / 1000:.0f} s")]
+    if scope is not None:
+        rows.append(("Filings searched", str(len(scope.filings))))
+    rows.append(("Search", f"bge-base-en-v1.5, statement boost, top {K} pages"))
+    return rows
 
 
 # ---------------------------------------------------------------- display helpers
@@ -290,6 +363,20 @@ def plain(text: Any) -> str:
     Markdown special character is escaped and shown as itself.
     """
     return _MARKDOWN_SPECIALS.sub(r"\\\1", str(text))
+
+
+def doc_label(doc_type: Any) -> str:
+    """How filing types are written: 10k -> 10-K, 10q -> 10-Q, 8k -> 8-K; others unchanged."""
+    text = str(doc_type)
+    match = re.fullmatch(r"(10|8)([kq])", text, flags=re.IGNORECASE)
+    return f"{match[1]}-{match[2].upper()}" if match else text   # "Earnings" stays as written
+
+
+def page_labels(rows: list[dict]) -> list[str]:
+    """Chart labels for retrieved pages: "Page 62" when they all come from one filing."""
+    if len({r["filing"] for r in rows}) == 1:
+        return [f"Page {r['pdf_page']}" for r in rows]
+    return [f"{r['filing']} p.{r['pdf_page']}" for r in rows]
 
 
 def pdf_link(doc_link: str, page_num: int) -> str:

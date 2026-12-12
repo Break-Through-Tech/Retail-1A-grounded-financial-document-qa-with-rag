@@ -157,6 +157,46 @@ def test_search_scope_company_and_year_with_no_filing_falls_back():
     assert scope.filings == ("ACME_2022_10K", "GLOBEX_2022_10K")
 
 
+def test_company_confirmed_only_when_the_filter_pinned_a_company():
+    assert E.company_confirmed(E.search_scope(QUESTION, CHUNKS)) is True
+    assert E.company_confirmed(E.search_scope("What was the total revenue last year?", CHUNKS)) is False
+    assert E.company_confirmed(E.search_scope("What was Tesla's revenue in FY2022?", CHUNKS)) is False
+    assert E.company_confirmed(E.search_scope("What was Acme's revenue in FY2019?", CHUNKS)) is False
+
+
+def test_wait_label_reads_like_a_chatbot_with_a_timer():
+    assert E.wait_label(0.4, think=False) == "Searching the filings…"
+    assert E.wait_label(12.3, think=False) == "Writing the answer… 0:12"
+    assert E.wait_label(95, think=True) == "Thinking… 1:35"
+
+
+def test_demo_picks_come_first_in_their_own_order():
+    rows = {fid: ROWS[fid] for fid in E.DEMO_PICKS}
+    chunks = [make_chunk(r["doc_name"], r["company"], int(r["doc_period"]), 0, "t") for r in rows.values()]
+    examples = [e.financebench_id for e in E.load_examples(chunks)]
+    assert examples[: len(E.DEMO_PICKS)] == list(E.DEMO_PICKS)
+    assert set(E.DEMO_PICKS) <= DEV_IDS
+
+
+def test_gold_page_found_checks_every_retrieved_page():
+    key = {"answer": "x", "doc_name": "ACME_2022_10K", "pages": [11]}
+    found = [{"rank": 1, "filing": "ACME_2022_10K", "pdf_page": 12, "score": 0.5, "cited": False}]
+    missed = [{"rank": 1, "filing": "ACME_2022_10K", "pdf_page": 11, "score": 0.5, "cited": True}]
+    assert E.gold_page_found(found, key) is True     # PDF page 12 is dataset page 11
+    assert E.gold_page_found(missed, key) is False
+
+
+def test_page_labels_are_short_when_one_filing():
+    one = [{"filing": "PEPSICO_2022_10K", "pdf_page": 62}, {"filing": "PEPSICO_2022_10K", "pdf_page": 7}]
+    two = one + [{"filing": "AMD_2022_10K", "pdf_page": 54}]
+    assert E.page_labels(one) == ["Page 62", "Page 7"]
+    assert E.page_labels(two) == ["PEPSICO_2022_10K p.62", "PEPSICO_2022_10K p.7", "AMD_2022_10K p.54"]
+
+
+def test_doc_label():
+    assert [E.doc_label(t) for t in ("10k", "10q", "8k", "Earnings")] == ["10-K", "10-Q", "8-K", "Earnings"]
+
+
 def test_load_examples_without_an_index_offers_every_dev_question():
     examples = E.load_examples(None)
     assert {e.financebench_id for e in examples} == DEV_IDS
@@ -186,6 +226,43 @@ def test_ask_example_carries_id_and_meta(engine):
 
 def test_ask_typed_question_id(engine):
     assert E.ask(engine, QUESTION, P.FakeLLM()).response["financebench_id"] == "typed-question"
+
+
+def test_ask_reports_search_time_pages_sent_and_tokens(engine):
+    result = E.ask(engine, QUESTION, P.FakeLLM())
+    assert result.sent == len(result.found)      # tiny pages all fit in the prompt
+    assert result.prompt_tokens is None            # the fake model reports no token count
+    assert result.num_ctx == 8192
+    assert 0 <= result.search_ms < 5000
+
+
+def test_run_details_live_and_replay(engine):
+    result = E.ask(engine, QUESTION, P.FakeLLM())
+    scope = E.search_scope(QUESTION, engine.chunks)
+    live = dict(E.run_details(result.response, False, scope, answer=result))
+    assert list(live) == ["Answer model", "Thinking", "Context window", "Pages in the prompt",
+                          "Search time", "Model time", "Filings searched", "Search"]
+    assert live["Thinking"] == "Off" and live["Context window"] == "8,192 tokens"
+    assert live["Pages in the prompt"] == f"{result.sent} of {len(result.found)}"
+    assert live["Filings searched"] == "1"
+    saved = E.load_replay(True)["financebench_id_01328"]
+    replay = dict(E.run_details(saved, True, None, saved=E.load_replay_meta(True)))
+    assert replay["Thinking"] == "On" and replay["Context window"] == "16,384 tokens"
+    assert "Recorded" in replay and "Pages in the prompt" not in replay
+    assert not any("None" in v for v in list(live.values()) + list(replay.values()))
+
+
+def test_run_details_shows_prompt_size_when_the_model_reports_it(engine):
+    result = E.ask(engine, QUESTION, P.FakeLLM())
+    result.prompt_tokens = 5812
+    rows = dict(E.run_details(result.response, False, None, answer=result))
+    assert rows["Prompt size"] == "5,812 tokens"
+
+
+def test_load_replay_meta_matches_runs_19_and_22():
+    off, on = E.load_replay_meta(False), E.load_replay_meta(True)
+    assert (off.get("think", False), off["options"]["num_ctx"]) == (False, 8192)   # run 19 predates --think
+    assert (on["think"], on["options"]["num_ctx"]) == (True, 16384)
 
 
 def test_ask_refuses_an_empty_question(engine):
@@ -249,13 +326,11 @@ def test_ollama_status(monkeypatch):
     import ollama
 
     monkeypatch.setattr(ollama, "Client", lambda **kw: FakeClient(models=["qwen3:14b", "qwen3:8b"]))
-    assert E.ollama_status()[0] is True
+    assert E.ollama_status() == (True, "Answer model ready")
     monkeypatch.setattr(ollama, "Client", lambda **kw: FakeClient(models=["qwen3:8b"]))
-    ok, message = E.ollama_status()
-    assert ok is False and "ollama pull qwen3:14b" in message
+    assert E.ollama_status() == (False, "qwen3:14b isn't downloaded: run ollama pull qwen3:14b")
     monkeypatch.setattr(ollama, "Client", lambda **kw: FakeClient(error=ConnectionError("refused")))
-    ok, message = E.ollama_status()
-    assert ok is False and "isn't running" in message
+    assert E.ollama_status() == (False, "Answer model offline: open the Ollama app")
 
 
 # ---------------------------------------------------------------- dev-only data
