@@ -216,20 +216,35 @@ What it adds over the page-text pipeline:
 
 ```bash
 python src/download_pdfs.py
-python -m src.ingest.run                      # all dev PDFs -> data/processed/ingest/
+python -m src.ingest.run --workers 4          # all dev PDFs -> data/processed/ingest/
 python -m src.ingest.run --docs 3M_2018_10K   # one filing
-pytest tests/test_ingest.py -q                # 10 tests on a generated sample 10-K
+python -m src.ingest.compare                  # BM25: table-aware vs team chunks
+pytest tests/test_ingest.py tests/test_ingest_compare.py -q
 ```
 
 Output: `data/processed/ingest/chunks_cards.jsonl`, one `extracted/<doc_name>.json` per filing, and `report.json` with per-filing counts and flagged pages.
 
-**Tested so far** on four development filings, one of each type (`3M_2018_10K`, `BESTBUY_2024Q2_10Q`, `PEPSICO_2023_8K_dated-2023-05-30`, `AMCOR_2023Q4_EARNINGS`): 376 pages, 144 tables, 1,229 passages. The report and a few passages per filing are in [results/ingest_sample/](results/ingest_sample/). Two runs gave byte-identical output. For all 9 development questions on these filings, the gold evidence page is present, and every number of three or more digits in the gold evidence text appears in that page's passages (354 of 354).
+A first run on four filings, one of each type, is in [results/ingest_sample/](results/ingest_sample/) (report plus a few passages per filing); two runs gave byte-identical output.
+
+**Results on all 58 development filings** (8,029 pages, 4,336 tables, 27,510 passages; per-filing report in [results/ingest_full/report.json](results/ingest_full/report.json)):
+
+- **Extraction keeps the numbers.** Every gold evidence page of the 111 development questions (140 pages) is present. Of the 5,588 numbers with three or more digits in the gold evidence text, 5,584 (99.9%) appear in that page's passages, against 5,553 (99.4%) in the `extract_text.py` page text. 139 of 140 evidence pages keep every number, against 136 ([results/ingest_evidence_check.csv](results/ingest_evidence_check.csv)).
+- **Flags are rare.** 96 pages (1.2%) in 23 filings are flagged `digit_mismatch`, 9 scanned Amcor pages were read with OCR, and 23 pages are empty.
+- **BM25 does not improve on table questions.** Same setup as `task10_compare` (111 dev questions, company/year filter, page rule), from `python -m src.ingest.compare` ([results/ingest_compare.csv](results/ingest_compare.csv)):
+
+| Chunks | BM25 indexes | Hit@1 | Hit@5 | MRR@10 | Hit@5, first 5 different pages: metrics / domain / novel questions |
+|---|---|---:|---:|---:|---|
+| Page (team) | text | 11.7% | 23.4% | 17.9% | 21.6% / 19.4% / 28.9% |
+| 300-word (team) | text | 11.7% | 26.1% | 18.8% | 27.0% / 19.4% / 34.2% |
+| Table-aware | text | 9.0% | 18.9% | 13.2% | 8.1% / 16.7% / 34.2% |
+| Table-aware | embed_text | 11.7% | 25.2% | 17.6% | 13.5% / 27.8% / 34.2% |
+
+The page baseline reproduces the published 23.4%, so the numbers are comparable. The metadata header in `embed_text` adds 6.3 points of Hit@5 over plain text and lifts domain-relevant questions from 19.4% to 27.8%. Metrics-generated questions drop from 21.6% to 13.5%, likely because a table passage holds rows of numbers but not the words around the statement that a keyword query matches, and the table is split from its page's text. The next test is `embed_text` with dense retrieval, where row labels and headers carry meaning without exact word matches.
 
 **Known limits:**
 
-- 2 pages of the Amcor earnings release (pages 10 and 12) are flagged `digit_mismatch`. Their non-GAAP reconciliation tables use merged cells that pdfplumber splits incorrectly. Check flagged pages before relying on them.
-- Not yet run on all 58 development filings, and not yet compared against page chunks in `task10_compare`. To compare, add `"cards": ("ingest/chunks_cards.jsonl", "cards", "250", "40")` to `CHUNK_FILES` there.
-- Extraction is slower than pypdf: about 45 seconds for the 160-page 3M 10-K in our test run, against about 17 seconds with pypdf.
+- A `digit_mismatch` page lost or doubled digits during extraction, for example where pdfplumber splits merged cells in the Amcor earnings release's reconciliation tables. The most flagged filings are `ADOBE_2016_10K` and `ADOBE_2017_10K` (14 pages each). Check flagged pages before relying on them.
+- Extraction is slower than pypdf: about 45 seconds for the 160-page 3M 10-K, against about 17 seconds. All 58 filings took about 25 minutes with `--workers 2` in our run.
 
 ### Key data findings
 
