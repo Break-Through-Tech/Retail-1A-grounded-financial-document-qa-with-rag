@@ -1,0 +1,56 @@
+{
+  "settings": {
+    "ocr": true,
+    "text_words": 250,
+    "text_overlap": 40,
+    "table_words": 250
+  },
+  "filings_processed": 4,
+  "filings_skipped_frozen_test": [],
+  "total_pages": 376,
+  "total_tables": 144,
+  "total_chunks": 1229,
+  "filings": [
+    {
+      "doc_name": "3M_2018_10K",
+      "source_sha256": "faf10c53fc6f1a8aa346ec3db79145e3ae6fbb3753c8064924e174d0a973934d",
+      "pages": 160,
+      "tables": 85,
+      "text_chunks": 497,
+      "table_chunks": 91,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "AMCOR_2023Q4_EARNINGS",
+      "source_sha256": "d155b7808e78167831648f476b7e3578e2d98645dee30862bbef4ff50fa24bf4",
+      "pages": 14,
+      "tables": 19,
+      "text_chunks": 29,
+      "table_chunks": 20,
+      "flagged_pages": {
+        "digit_mismatch": [
+          10,
+          12
+        ]
+      }
+    },
+    {
+      "doc_name": "BESTBUY_2024Q2_10Q",
+      "source_sha256": "cf9efb922bdd28d726d7e1605c5fa1f263dda72e033989e3bc9ee3a3bb356c03",
+      "pages": 30,
+      "tables": 40,
+      "text_chunks": 80,
+      "table_chunks": 41,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "PEPSICO_2023_8K_dated-2023-05-30",
+      "source_sha256": "8e8f99f270b065e105636f54b2684f4c4170b3fc80845ae2f393bf66f3291d2c",
+      "pages": 172,
+      "tables": 0,
+      "text_chunks": 471,
+      "table_chunks": 0,
+      "flagged_pages": {}
+    }
+  ]
+}

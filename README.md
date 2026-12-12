@@ -201,6 +201,51 @@ The ingestion pipeline removes repeated table-of-contents headings and page furn
 
 The chunk format and reconstruction rules are documented in [docs/chunk_format.md](docs/chunk_format.md).
 
+### Table-aware ingestion (`src/ingest`)
+
+An alternative ingestion path built with pdfplumber. It sits next to `src/extract_text.py` and `src/chunk.py` and does not change them or any committed result.
+
+What it adds over the page-text pipeline:
+
+- Tables are kept as rows (with `$`, `(` and `%` glued back onto their numbers), both for tables drawn with lines and for the unruled statement tables most filings use. Table text is not repeated in the body text.
+- Running headers, footers and page numbers are removed, and words hyphenated across lines are rejoined.
+- Every passage carries the base fields from [docs/chunk_format.md](docs/chunk_format.md) plus `content_type` (`text` or `table`), `caption`, `units` (millions, thousands or billions) and `embed_text` (a company, type, period, section and page header in front of the text, meant for embedding).
+- Text passages are about 250 words with a 40-word overlap. Tables are never cut mid-row, and long tables repeat their header row. No passage crosses a page.
+- A digit count before and after cleanup flags any page where numbers may have been lost or doubled. Pages with no text layer fall back to OCR if `pytesseract` and Tesseract are installed.
+- Frozen-test filings are skipped. Like `src/chunk.py`, it reads only `dev_ids.txt`.
+
+```bash
+python src/download_pdfs.py
+python -m src.ingest.run --workers 4          # all dev PDFs -> data/processed/ingest/
+python -m src.ingest.run --docs 3M_2018_10K   # one filing
+python -m src.ingest.compare                  # BM25: table-aware vs team chunks
+pytest tests/test_ingest.py tests/test_ingest_compare.py -q
+```
+
+Output: `data/processed/ingest/chunks_cards.jsonl`, one `extracted/<doc_name>.json` per filing, and `report.json` with per-filing counts and flagged pages.
+
+A first run on four filings, one of each type, is in [results/ingest_sample/](results/ingest_sample/) (report plus a few passages per filing); two runs gave byte-identical output.
+
+**Results on all 58 development filings** (8,029 pages, 4,336 tables, 27,495 passages; per-filing report in [results/ingest_full/report.json](results/ingest_full/report.json)):
+
+- **Extraction keeps the numbers.** Every gold evidence page of the 111 development questions (140 pages) is present. Of the 5,588 numbers with three or more digits in the gold evidence text, 5,584 (99.9%) appear in that page's passages, against 5,553 (99.4%) in the `extract_text.py` page text. 139 of 140 evidence pages keep every number, against 136 ([results/ingest_evidence_check.csv](results/ingest_evidence_check.csv)).
+- **Flags are rare.** 96 pages (1.2%) in 23 filings are flagged `digit_mismatch`, and 32 pages are empty. 9 of the empty pages are scans in `AMCOR_2020_10K` (pages 178 to 186); with Tesseract installed, OCR reads them and adds 15 passages.
+- **BM25 does not improve on table questions.** Same setup as `task10_compare` (111 dev questions, company/year filter, page rule), from `python -m src.ingest.compare` ([results/ingest_compare.csv](results/ingest_compare.csv)):
+
+| Chunks | BM25 indexes | Hit@1 | Hit@5 | MRR@10 | Hit@5, first 5 different pages: metrics / domain / novel questions |
+|---|---|---:|---:|---:|---|
+| Page (team) | text | 11.7% | 23.4% | 17.9% | 21.6% / 19.4% / 28.9% |
+| 300-word (team) | text | 11.7% | 26.1% | 18.8% | 27.0% / 19.4% / 34.2% |
+| Table-aware | text | 9.0% | 18.9% | 13.2% | 8.1% / 16.7% / 34.2% |
+| Table-aware | embed_text | 11.7% | 25.2% | 17.6% | 13.5% / 27.8% / 34.2% |
+
+The page baseline reproduces the published 23.4%, so the numbers are comparable. The metadata header in `embed_text` adds 6.3 points of Hit@5 over plain text and lifts domain-relevant questions from 19.4% to 27.8%. Metrics-generated questions drop from 21.6% to 13.5%, likely because a table passage holds rows of numbers but not the words around the statement that a keyword query matches, and the table is split from its page's text. The next test is `embed_text` with dense retrieval, where row labels and headers carry meaning without exact word matches.
+
+**Known limits:**
+
+- A `digit_mismatch` page lost or doubled digits during extraction, for example where pdfplumber splits merged cells in the Amcor earnings release's reconciliation tables. The most flagged filings are `ADOBE_2016_10K` and `ADOBE_2017_10K` (14 pages each). Check flagged pages before relying on them.
+- Extraction is slower than pypdf: about 45 seconds for the 160-page 3M 10-K, against about 17 seconds. All 58 filings took about 25 minutes with `--workers 2` in our run.
+
 ### Key data findings
 
 - Gold evidence for 105 of 111 development questions is present in the extracted PDF text.

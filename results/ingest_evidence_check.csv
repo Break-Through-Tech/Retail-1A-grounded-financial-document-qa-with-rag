@@ -1,0 +1,4 @@
+chunks,evidence_pages,pages_present,pages_with_every_number,numbers,numbers_kept,share_kept
+chunks_page.jsonl,140,140,136,5588,5553,0.9937
+chunks_w300.jsonl,140,140,136,5588,5553,0.9937
+ingest/chunks_cards.jsonl,140,140,139,5588,5584,0.9993
