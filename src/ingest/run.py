@@ -3,6 +3,7 @@
     python -m src.ingest.run                                   # every dev PDF in data/pdfs/
     python -m src.ingest.run --docs 3M_2018_10K BESTBUY_2024Q2_10Q
     python -m src.ingest.run --sample-out results/ingest_sample
+    python -m src.ingest.run --workers 4                       # 4 filings at a time
 
 Writes, under --out (default data/processed/ingest/):
   extracted/<doc_name>.json   page text and tables for each filing
@@ -17,6 +18,7 @@ test ID file is never opened.
 
 import argparse
 import json
+from multiprocessing import get_context
 from pathlib import Path
 
 from src.ingest.chunk_cards import chunk_document
@@ -73,25 +75,41 @@ def summarize(doc, cards):
     }
 
 
+def _extract_job(job):
+    pdf, doc_meta, use_ocr = job
+    return extract_pdf(pdf, doc_meta, use_ocr=use_ocr)
+
+
+def _collect(docs, out_dir):
+    """Chunk each extracted filing, save its JSON, and gather chunks, report rows and samples."""
+    all_cards, docs_report, samples = [], [], []
+    for doc in docs:
+        cards = chunk_document(doc)
+        (out_dir / "extracted" / f"{doc['doc_name']}.json").write_text(
+            json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        all_cards.extend(cards)
+        docs_report.append(summarize(doc, cards))
+        for kind in ("text", "table"):
+            samples.extend([c for c in cards if c["content_type"] == kind][:SAMPLE_PER_TYPE])
+        print(f"{doc['doc_name']}: {doc['n_pages']} pages, {len(cards)} chunks", flush=True)
+    return all_cards, docs_report, samples
+
+
 def run(pdf_dir=PDF_DIR, out_dir=OUT_DIR, only=None, use_ocr=True,
-        dataset=DATASET, dev_ids=DEV_IDS, sample_out=None):
+        dataset=DATASET, dev_ids=DEV_IDS, sample_out=None, workers=1):
     meta, dev_docs = dataset_docs(dataset, dev_ids)
     pdfs, skipped = choose_pdfs(pdf_dir, meta, dev_docs, only)
 
     out_dir = Path(out_dir)
     (out_dir / "extracted").mkdir(parents=True, exist_ok=True)
 
-    all_cards, docs_report, samples = [], [], []
-    for pdf in pdfs:
-        doc = extract_pdf(pdf, meta.get(pdf.stem) or parse_doc_name(pdf.stem), use_ocr=use_ocr)
-        cards = chunk_document(doc)
-        (out_dir / "extracted" / f"{pdf.stem}.json").write_text(
-            json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        all_cards.extend(cards)
-        docs_report.append(summarize(doc, cards))
-        for kind in ("text", "table"):
-            samples.extend([c for c in cards if c["content_type"] == kind][:SAMPLE_PER_TYPE])
-        print(f"{pdf.stem}: {doc['n_pages']} pages, {len(cards)} chunks")
+    jobs = [(pdf, meta.get(pdf.stem) or parse_doc_name(pdf.stem), use_ocr) for pdf in pdfs]
+    if workers > 1 and len(jobs) > 1:
+        with get_context("spawn").Pool(workers) as pool:  # spawn: same on macOS, Linux, Windows
+            docs = pool.imap(_extract_job, jobs)  # imap keeps file order, so output is the same
+            all_cards, docs_report, samples = _collect(docs, out_dir)
+    else:
+        all_cards, docs_report, samples = _collect(map(_extract_job, jobs), out_dir)
 
     with open(out_dir / "chunks_cards.jsonl", "w", encoding="utf-8") as f:
         for c in all_cards:
@@ -130,8 +148,10 @@ def main():
     p.add_argument("--docs", nargs="*", help="only these doc names (file names without .pdf)")
     p.add_argument("--no-ocr", action="store_true", help="never run OCR on empty pages")
     p.add_argument("--sample-out", help="also write report.json and a few chunks per filing here")
+    p.add_argument("--workers", type=int, default=1, help="filings processed at the same time")
     a = p.parse_args()
-    run(a.pdf_dir, a.out, set(a.docs) if a.docs else None, not a.no_ocr, sample_out=a.sample_out)
+    run(a.pdf_dir, a.out, set(a.docs) if a.docs else None, not a.no_ocr,
+        sample_out=a.sample_out, workers=a.workers)
 
 
 if __name__ == "__main__":

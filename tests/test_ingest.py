@@ -114,3 +114,19 @@ def test_run_is_deterministic_and_skips_test_filings(sample_pdf, tmp_path):
     assert [f["doc_name"] for f in report["filings"]] == ["SAMPLECO_2023_10K"]
     first = json.loads((tmp_path / "a" / "chunks_cards.jsonl").read_text().splitlines()[0])
     assert first["company"] == "SampleCo"
+
+def test_parallel_run_matches_serial(sample_pdf, tmp_path):
+    pdf_dir = tmp_path / "pdfs"
+    for name in ("SAMPLECO_2023_10K", "OTHERCO_2022_10K"):
+        build(pdf_dir / f"{name}.pdf")
+    dataset = tmp_path / "data.jsonl"
+    dataset.write_text("")
+    dev_ids = tmp_path / "dev_ids.txt"
+    dev_ids.write_text("")
+
+    outputs = []
+    for name, workers in (("serial", 1), ("parallel", 2)):
+        out = tmp_path / name
+        run(pdf_dir, out, use_ocr=False, dataset=dataset, dev_ids=dev_ids, workers=workers)
+        outputs.append((out / "chunks_cards.jsonl").read_bytes() + (out / "report.json").read_bytes())
+    assert outputs[0] == outputs[1]
