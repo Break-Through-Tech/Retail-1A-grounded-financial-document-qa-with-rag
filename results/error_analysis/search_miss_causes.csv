@@ -1,0 +1,6 @@
+cause,bm25,dense,dense+boost
+found,26,56,70
+filter lost filing,1,1,1
+other filing in way,11,6,8
+near miss,38,36,23
+far miss,35,12,9

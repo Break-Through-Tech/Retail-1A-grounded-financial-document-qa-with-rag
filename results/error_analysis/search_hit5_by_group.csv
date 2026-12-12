@@ -1,0 +1,21 @@
+group,value,questions,found,hit5
+question_type,domain-relevant,36,18,0.5
+question_type,metrics-generated,37,37,1.0
+question_type,novel-generated,38,15,0.395
+reasoning,Information extraction,25,14,0.56
+reasoning,Logical reasoning (based on numerical reasoning),9,5,0.556
+reasoning,Numerical reasoning,39,36,0.923
+reasoning,none given,38,15,0.395
+doc_type,10k,82,60,0.732
+doc_type,10q,11,4,0.364
+doc_type,8k,7,6,0.857
+doc_type,Earnings,11,0,0.0
+filing_size,150 pages or more,48,32,0.667
+filing_size,50 to 149 pages,44,34,0.773
+filing_size,under 50 pages,19,4,0.211
+gold_pages,1,85,48,0.565
+gold_pages,2,25,22,0.88
+gold_pages,3,1,0,0.0
+statement_rule,concept,29,15,0.517
+statement_rule,named,39,38,0.974
+statement_rule,none,43,17,0.395
