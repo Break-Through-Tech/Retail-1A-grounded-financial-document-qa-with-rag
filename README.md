@@ -201,6 +201,36 @@ The ingestion pipeline removes repeated table-of-contents headings and page furn
 
 The chunk format and reconstruction rules are documented in [docs/chunk_format.md](docs/chunk_format.md).
 
+### Table-aware ingestion (`src/ingest`)
+
+An alternative ingestion path built with pdfplumber. It sits next to `src/extract_text.py` and `src/chunk.py` and does not change them or any committed result.
+
+What it adds over the page-text pipeline:
+
+- Tables are kept as rows (with `$`, `(` and `%` glued back onto their numbers), both for tables drawn with lines and for the unruled statement tables most filings use. Table text is not repeated in the body text.
+- Running headers, footers and page numbers are removed, and words hyphenated across lines are rejoined.
+- Every passage carries the base fields from [docs/chunk_format.md](docs/chunk_format.md) plus `content_type` (`text` or `table`), `caption`, `units` (millions, thousands or billions) and `embed_text` (a company, type, period, section and page header in front of the text, meant for embedding).
+- Text passages are about 250 words with a 40-word overlap. Tables are never cut mid-row, and long tables repeat their header row. No passage crosses a page.
+- A digit count before and after cleanup flags any page where numbers may have been lost or doubled. Pages with no text layer fall back to OCR if `pytesseract` and Tesseract are installed.
+- Frozen-test filings are skipped. Like `src/chunk.py`, it reads only `dev_ids.txt`.
+
+```bash
+python src/download_pdfs.py
+python -m src.ingest.run                      # all dev PDFs -> data/processed/ingest/
+python -m src.ingest.run --docs 3M_2018_10K   # one filing
+pytest tests/test_ingest.py -q                # 10 tests on a generated sample 10-K
+```
+
+Output: `data/processed/ingest/chunks_cards.jsonl`, one `extracted/<doc_name>.json` per filing, and `report.json` with per-filing counts and flagged pages.
+
+**Tested so far** on four development filings, one of each type (`3M_2018_10K`, `BESTBUY_2024Q2_10Q`, `PEPSICO_2023_8K_dated-2023-05-30`, `AMCOR_2023Q4_EARNINGS`): 376 pages, 144 tables, 1,229 passages. The report and a few passages per filing are in [results/ingest_sample/](results/ingest_sample/). Two runs gave byte-identical output. For all 9 development questions on these filings, the gold evidence page is present, and every number of three or more digits in the gold evidence text appears in that page's passages (354 of 354).
+
+**Known limits:**
+
+- 2 pages of the Amcor earnings release (pages 10 and 12) are flagged `digit_mismatch`. Their non-GAAP reconciliation tables use merged cells that pdfplumber splits incorrectly. Check flagged pages before relying on them.
+- Not yet run on all 58 development filings, and not yet compared against page chunks in `task10_compare`. To compare, add `"cards": ("ingest/chunks_cards.jsonl", "cards", "250", "40")` to `CHUNK_FILES` there.
+- Extraction is slower than pypdf: about 45 seconds for the 160-page 3M 10-K in our test run, against about 17 seconds with pypdf.
+
 ### Key data findings
 
 - Gold evidence for 105 of 111 development questions is present in the extracted PDF text.
