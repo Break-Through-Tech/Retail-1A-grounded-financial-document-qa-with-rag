@@ -1,0 +1,68 @@
+# Streamlit settings for the demo app (app.py).
+
+[browser]
+# Privacy: Streamlit would otherwise send usage statistics to its developers.
+gatherUsageStats = false
+
+[server]
+# Only this computer can open the app: not the venue Wi-Fi, and no macOS firewall prompt.
+address = "localhost"
+# The first launch would otherwise stop at an "Email:" prompt in the terminal.
+showEmailPrompt = false
+# Serves the bundled fonts in static/fonts, so the page needs no internet.
+enableStaticServing = true
+
+[logger]
+# Hides Streamlit's "Help agents write better apps" pop-up. It also stops the terminal from
+# printing the app's address; the browser still opens by itself (http://localhost:8501).
+hideWelcomeMessage = true
+
+[client]
+# No developer items and no Stop button (Stop mid-answer would leave the inputs locked).
+toolbarMode = "minimal"
+
+[theme]
+# Dark navy with money green. The light projector backup is one command in docs/demo_app.md.
+base = "dark"
+backgroundColor = "#111A24"
+secondaryBackgroundColor = "#18232F"
+textColor = "#E4E9EF"
+borderColor = "#2C3A49"
+primaryColor = "#2F855A"
+linkColor = "#5CC593"
+dataframeHeaderBackgroundColor = "#18232F"
+font = "IBM Plex Sans, sans-serif"
+headingFont = "IBM Plex Sans, sans-serif"
+headingFontWeights = [600, 600, 600, 500, 500, 500]
+baseRadius = "small"
+
+# IBM Plex (SIL Open Font License, static/fonts/OFL.txt), bundled so nothing loads from Google.
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/ibm-plex-sans-latin-400-normal.woff2"
+weight = 400
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/ibm-plex-sans-latin-500-normal.woff2"
+weight = 500
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/ibm-plex-sans-latin-600-normal.woff2"
+weight = 600
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Serif"
+url = "app/static/fonts/ibm-plex-serif-latin-400-normal.woff2"
+weight = 400
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Serif"
+url = "app/static/fonts/ibm-plex-serif-latin-400-italic.woff2"
+weight = 400
+style = "italic"
