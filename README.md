@@ -226,10 +226,10 @@ Output: `data/processed/ingest/chunks_cards.jsonl`, one `extracted/<doc_name>.js
 
 A first run on four filings, one of each type, is in [results/ingest_sample/](results/ingest_sample/) (report plus a few passages per filing); two runs gave byte-identical output.
 
-**Results on all 58 development filings** (8,029 pages, 4,336 tables, 27,510 passages; per-filing report in [results/ingest_full/report.json](results/ingest_full/report.json)):
+**Results on all 58 development filings** (8,029 pages, 4,336 tables, 27,495 passages; per-filing report in [results/ingest_full/report.json](results/ingest_full/report.json)):
 
 - **Extraction keeps the numbers.** Every gold evidence page of the 111 development questions (140 pages) is present. Of the 5,588 numbers with three or more digits in the gold evidence text, 5,584 (99.9%) appear in that page's passages, against 5,553 (99.4%) in the `extract_text.py` page text. 139 of 140 evidence pages keep every number, against 136 ([results/ingest_evidence_check.csv](results/ingest_evidence_check.csv)).
-- **Flags are rare.** 96 pages (1.2%) in 23 filings are flagged `digit_mismatch`, 9 scanned Amcor pages were read with OCR, and 23 pages are empty.
+- **Flags are rare.** 96 pages (1.2%) in 23 filings are flagged `digit_mismatch`, and 32 pages are empty. 9 of the empty pages are scans in `AMCOR_2020_10K` (pages 178 to 186); with Tesseract installed, OCR reads them and adds 15 passages.
 - **BM25 does not improve on table questions.** Same setup as `task10_compare` (111 dev questions, company/year filter, page rule), from `python -m src.ingest.compare` ([results/ingest_compare.csv](results/ingest_compare.csv)):
 
 | Chunks | BM25 indexes | Hit@1 | Hit@5 | MRR@10 | Hit@5, first 5 different pages: metrics / domain / novel questions |
