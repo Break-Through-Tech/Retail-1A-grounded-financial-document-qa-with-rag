@@ -16,11 +16,11 @@ python src/chunk.py             # chunks into data/processed/
 
 | File | One chunk is | Chunks now |
 |---|---|---|
-| `chunks_page.jsonl` | one whole page (the team default) | 1,610 |
-| `chunks_w300.jsonl` | 300 words, 50 words of overlap | 3,748 |
-| `chunks_w600.jsonl` | 600 words, 100 words of overlap | 2,286 |
+| `chunks_page.jsonl` | one whole page (the team default) | 7,997 |
+| `chunks_w300.jsonl` | 300 words, 50 words of overlap | 20,398 |
+| `chunks_w600.jsonl` | 600 words, 100 words of overlap | 12,206 |
 
-The counts are for the 12 dev filings downloaded so far. They grow as more filings are added.
+The counts are for all 58 dev filings.
 
 ## One line, one chunk
 
