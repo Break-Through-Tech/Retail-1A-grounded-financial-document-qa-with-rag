@@ -1,0 +1,766 @@
+{
+  "settings": {
+    "ocr": true,
+    "text_words": 250,
+    "text_overlap": 40,
+    "table_words": 250
+  },
+  "filings_processed": 58,
+  "filings_skipped_frozen_test": [
+    "AES_2022_10K",
+    "AMCOR_2023_10K",
+    "PEPSICO_2023Q1_EARNINGS",
+    "Pfizer_2023Q2_10Q"
+  ],
+  "total_pages": 8029,
+  "total_tables": 4336,
+  "total_chunks": 27495,
+  "filings": [
+    {
+      "doc_name": "3M_2018_10K",
+      "source_sha256": "faf10c53fc6f1a8aa346ec3db79145e3ae6fbb3753c8064924e174d0a973934d",
+      "pages": 160,
+      "tables": 85,
+      "text_chunks": 497,
+      "table_chunks": 91,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "3M_2023Q2_10Q",
+      "source_sha256": "3e66115793459f42185feeeab4e7f07dd27ab6dd465d0694ce415e861029cf93",
+      "pages": 92,
+      "tables": 61,
+      "text_chunks": 308,
+      "table_chunks": 63,
+      "flagged_pages": {
+        "digit_mismatch": [
+          58
+        ]
+      }
+    },
+    {
+      "doc_name": "ACTIVISIONBLIZZARD_2019_10K",
+      "source_sha256": "017f1bbc1e37f2945a41fa2b5cf39d822e1e9d435a2c2b9c6b1cc76cd114a2df",
+      "pages": 198,
+      "tables": 63,
+      "text_chunks": 549,
+      "table_chunks": 65,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "ADOBE_2015_10K",
+      "source_sha256": "f9ddba652f19e20752d98b1b4cedcebcb1a9a6d11dd23ab2e2f00f009a164c24",
+      "pages": 116,
+      "tables": 68,
+      "text_chunks": 360,
+      "table_chunks": 70,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "ADOBE_2016_10K",
+      "source_sha256": "655153cdaed14d7093e98ff75595bf850a0d2299fa851ccf5b344ebc2d5038ae",
+      "pages": 112,
+      "tables": 69,
+      "text_chunks": 371,
+      "table_chunks": 71,
+      "flagged_pages": {
+        "digit_mismatch": [
+          33,
+          42,
+          46,
+          48,
+          50,
+          51,
+          55,
+          68,
+          81,
+          84,
+          85,
+          94,
+          99,
+          100
+        ]
+      }
+    },
+    {
+      "doc_name": "ADOBE_2017_10K",
+      "source_sha256": "ace32580369138998de84a0d0e24943766aa8374a17b823fdfae980b9c1458bd",
+      "pages": 107,
+      "tables": 71,
+      "text_chunks": 360,
+      "table_chunks": 73,
+      "flagged_pages": {
+        "digit_mismatch": [
+          31,
+          39,
+          43,
+          44,
+          46,
+          47,
+          51,
+          64,
+          76,
+          79,
+          80,
+          90,
+          94,
+          95
+        ]
+      }
+    },
+    {
+      "doc_name": "ADOBE_2022_10K",
+      "source_sha256": "ce8c716abac26bfa38ae6b71d703112852c8591a4bb19f7c1177beb1dfc87ad2",
+      "pages": 99,
+      "tables": 49,
+      "text_chunks": 323,
+      "table_chunks": 51,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "AMAZON_2017_10K",
+      "source_sha256": "f8af08ff6c4147351ec3a6e5e2c74e104678ce68fb0d6d476b1e43f685c09a3f",
+      "pages": 85,
+      "tables": 49,
+      "text_chunks": 271,
+      "table_chunks": 51,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "AMAZON_2019_10K",
+      "source_sha256": "d7df8c6cf3e351a8d68c7473be4159723d545260a32dbc82a8dd11c254c5584a",
+      "pages": 83,
+      "tables": 48,
+      "text_chunks": 263,
+      "table_chunks": 50,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "AMCOR_2020_10K",
+      "source_sha256": "da158d5c68835374bcc52205663aa7653af1c2a6b31b09ab775c6e02a40da026",
+      "pages": 195,
+      "tables": 119,
+      "text_chunks": 484,
+      "table_chunks": 121,
+      "flagged_pages": {
+        "empty_page": [
+          178,
+          179,
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187
+        ]
+      }
+    },
+    {
+      "doc_name": "AMCOR_2022_8K_dated-2022-07-01",
+      "source_sha256": "1de32e72c265486469f3b1c7cbfbe064a27055e60f7b43a81439986dda9025ad",
+      "pages": 9,
+      "tables": 0,
+      "text_chunks": 23,
+      "table_chunks": 0,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "AMCOR_2023Q2_10Q",
+      "source_sha256": "71c39c3f338fc81a99e128e8e871e265818657670a7d29a62c454c905f94524c",
+      "pages": 57,
+      "tables": 48,
+      "text_chunks": 120,
+      "table_chunks": 51,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "AMCOR_2023Q4_EARNINGS",
+      "source_sha256": "d155b7808e78167831648f476b7e3578e2d98645dee30862bbef4ff50fa24bf4",
+      "pages": 14,
+      "tables": 19,
+      "text_chunks": 29,
+      "table_chunks": 20,
+      "flagged_pages": {
+        "digit_mismatch": [
+          10,
+          12
+        ]
+      }
+    },
+    {
+      "doc_name": "AMD_2015_10K",
+      "source_sha256": "105fff1c4af84a3d974b0f3fa224122e782aedca60fa3609f2789c80549dd8f6",
+      "pages": 215,
+      "tables": 60,
+      "text_chunks": 654,
+      "table_chunks": 61,
+      "flagged_pages": {
+        "empty_page": [
+          129
+        ]
+      }
+    },
+    {
+      "doc_name": "AMD_2022_10K",
+      "source_sha256": "a3bd74088fae0ad4aa03d04998a1f4c64fd0b3c693841601b0ac49b46cf5c1f4",
+      "pages": 121,
+      "tables": 59,
+      "text_chunks": 373,
+      "table_chunks": 60,
+      "flagged_pages": {
+        "digit_mismatch": [
+          77,
+          83
+        ]
+      }
+    },
+    {
+      "doc_name": "AMERICANEXPRESS_2022_10K",
+      "source_sha256": "d3bbc7ab23d6160e07eab50a359e4d68c40efff9fde3baa168e7c40e06f568e6",
+      "pages": 260,
+      "tables": 98,
+      "text_chunks": 686,
+      "table_chunks": 104,
+      "flagged_pages": {
+        "digit_mismatch": [
+          138
+        ]
+      }
+    },
+    {
+      "doc_name": "AMERICANWATERWORKS_2022_10K",
+      "source_sha256": "aea336531f1f8b10ecee1dd61066aab29794504f1f4a1407c857bd1e20d7da40",
+      "pages": 306,
+      "tables": 106,
+      "text_chunks": 894,
+      "table_chunks": 107,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "BESTBUY_2017_10K",
+      "source_sha256": "4570187fa697f252e08c8f99c409446fbcde05b08358851d34d4cb1c8bd1cec8",
+      "pages": 109,
+      "tables": 66,
+      "text_chunks": 303,
+      "table_chunks": 70,
+      "flagged_pages": {
+        "empty_page": [
+          19,
+          100
+        ]
+      }
+    },
+    {
+      "doc_name": "BESTBUY_2019_10K",
+      "source_sha256": "d3228e9acd2ce498b97a9d2cb99c2330b9a04687b7947908646d205b3eadf30d",
+      "pages": 107,
+      "tables": 71,
+      "text_chunks": 307,
+      "table_chunks": 74,
+      "flagged_pages": {
+        "empty_page": [
+          20,
+          99
+        ]
+      }
+    },
+    {
+      "doc_name": "BESTBUY_2023_10K",
+      "source_sha256": "7ca465d31a08be29e8c08d756644d33d818c7254a1215720f265227005cda696",
+      "pages": 75,
+      "tables": 66,
+      "text_chunks": 249,
+      "table_chunks": 68,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "BESTBUY_2024Q2_10Q",
+      "source_sha256": "cf9efb922bdd28d726d7e1605c5fa1f263dda72e033989e3bc9ee3a3bb356c03",
+      "pages": 30,
+      "tables": 40,
+      "text_chunks": 80,
+      "table_chunks": 41,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "BLOCK_2020_10K",
+      "source_sha256": "c19a9fb25db3270e3a908c202855f4a54f000a06bf19a8b284331810228646fe",
+      "pages": 158,
+      "tables": 91,
+      "text_chunks": 466,
+      "table_chunks": 98,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "BOEING_2018_10K",
+      "source_sha256": "6f1ace34b3b01778ad7d92d43ccd2f76513d5159ef48fbc07b510296cf2d07dc",
+      "pages": 136,
+      "tables": 98,
+      "text_chunks": 358,
+      "table_chunks": 102,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "BOEING_2022_10K",
+      "source_sha256": "09285ff7ee737d3302977104aa05cc53c9dfb0161f3461a89b583dc38b9f2ab6",
+      "pages": 190,
+      "tables": 110,
+      "text_chunks": 476,
+      "table_chunks": 112,
+      "flagged_pages": {
+        "digit_mismatch": [
+          23,
+          25
+        ],
+        "empty_page": [
+          57,
+          59
+        ]
+      }
+    },
+    {
+      "doc_name": "COCACOLA_2021_10K",
+      "source_sha256": "46a7059b9da795cd1ea9862d5b4f82a21e9b72e799351927a11f5cb4c528b592",
+      "pages": 183,
+      "tables": 99,
+      "text_chunks": 594,
+      "table_chunks": 102,
+      "flagged_pages": {
+        "digit_mismatch": [
+          51,
+          83,
+          88,
+          97,
+          104,
+          105,
+          111,
+          112,
+          113
+        ]
+      }
+    },
+    {
+      "doc_name": "COCACOLA_2022_10K",
+      "source_sha256": "9f91bb914d94d014cfca96e1021c932d5476d8b8ac2a933767bac4c438fd7a71",
+      "pages": 183,
+      "tables": 97,
+      "text_chunks": 604,
+      "table_chunks": 100,
+      "flagged_pages": {
+        "digit_mismatch": [
+          52,
+          83,
+          88,
+          97,
+          104,
+          105,
+          111,
+          112,
+          113
+        ]
+      }
+    },
+    {
+      "doc_name": "CORNING_2021_10K",
+      "source_sha256": "8023fac91ad417f996b692c506ee0e097effd091e698275288e4126cb8a2020e",
+      "pages": 125,
+      "tables": 98,
+      "text_chunks": 309,
+      "table_chunks": 102,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "CORNING_2022_10K",
+      "source_sha256": "a63f102f045826b38ad21a606c33710f62932646fd7c0f1852ce411a4397a3ee",
+      "pages": 159,
+      "tables": 84,
+      "text_chunks": 384,
+      "table_chunks": 88,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "COSTCO_2021_10K",
+      "source_sha256": "29e05b3862cf6ffa6cfda34ac82a9fa0fe76b67338c5924da3325c2ee3b08748",
+      "pages": 76,
+      "tables": 43,
+      "text_chunks": 213,
+      "table_chunks": 45,
+      "flagged_pages": {
+        "digit_mismatch": [
+          27
+        ]
+      }
+    },
+    {
+      "doc_name": "CVSHEALTH_2018_10K",
+      "source_sha256": "bdc800e3f52a3e1d7a79c0973af3e94122fa08a76e335ea8305df60a09e1a0dc",
+      "pages": 392,
+      "tables": 76,
+      "text_chunks": 1187,
+      "table_chunks": 79,
+      "flagged_pages": {
+        "empty_page": [
+          73,
+          77
+        ]
+      }
+    },
+    {
+      "doc_name": "CVSHEALTH_2022_10K",
+      "source_sha256": "183c196a41793cd50002ff6b88f8c6d32e4fcb1117ab490a732414e1208cda8f",
+      "pages": 213,
+      "tables": 97,
+      "text_chunks": 694,
+      "table_chunks": 100,
+      "flagged_pages": {
+        "digit_mismatch": [
+          152
+        ],
+        "empty_page": [
+          205
+        ]
+      }
+    },
+    {
+      "doc_name": "FOOTLOCKER_2022_8K_dated_2022-08-19",
+      "source_sha256": "70fd2d5bfc6955424196b372a5273ffbc74d2f0153f291e10e73edc37962a14e",
+      "pages": 31,
+      "tables": 0,
+      "text_chunks": 76,
+      "table_chunks": 0,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "GENERALMILLS_2019_10K",
+      "source_sha256": "e8120ce31b22136e15c14115cdfbf3ddc548e58f15b6febc350c422a4c12d9db",
+      "pages": 140,
+      "tables": 85,
+      "text_chunks": 375,
+      "table_chunks": 86,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "GENERALMILLS_2020_10K",
+      "source_sha256": "626dd53f9b52e5895b7a7073e1c491008769970609c10e2f6cf8247ed85d6fae",
+      "pages": 127,
+      "tables": 84,
+      "text_chunks": 372,
+      "table_chunks": 86,
+      "flagged_pages": {
+        "digit_mismatch": [
+          16,
+          35,
+          75,
+          98
+        ]
+      }
+    },
+    {
+      "doc_name": "GENERALMILLS_2022_10K",
+      "source_sha256": "27f2cc507ffc056de3b679d124d51b80bd043ce7b8e867c59e2cdfe1d2ea5de3",
+      "pages": 127,
+      "tables": 93,
+      "text_chunks": 357,
+      "table_chunks": 94,
+      "flagged_pages": {
+        "digit_mismatch": [
+          35,
+          63,
+          69,
+          70,
+          72,
+          77,
+          86,
+          87
+        ],
+        "empty_page": [
+          97,
+          114,
+          116,
+          118,
+          120,
+          122,
+          124,
+          126
+        ]
+      }
+    },
+    {
+      "doc_name": "JOHNSON_JOHNSON_2022Q4_EARNINGS",
+      "source_sha256": "7ae6bf6f9a998d19e23fd796b58b0f2015085c74712253b78fb90174c12436a7",
+      "pages": 24,
+      "tables": 32,
+      "text_chunks": 29,
+      "table_chunks": 37,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "JOHNSON_JOHNSON_2022_10K",
+      "source_sha256": "dba7d6cc97734abd6dcbc1a6a34f82b5d228e60d0a1a32425a90404fd4d3e290",
+      "pages": 151,
+      "tables": 77,
+      "text_chunks": 426,
+      "table_chunks": 81,
+      "flagged_pages": {
+        "digit_mismatch": [
+          48,
+          63,
+          73
+        ]
+      }
+    },
+    {
+      "doc_name": "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30",
+      "source_sha256": "0601a4b9f15e4400ced1b2ccb81c309cb66844fbac6b975a76dc490501bea95a",
+      "pages": 27,
+      "tables": 39,
+      "text_chunks": 37,
+      "table_chunks": 42,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "JPMORGAN_2021Q1_10Q",
+      "source_sha256": "62518c05b02265dc13ca257d9ec0be0aec4449dad53db0c77d93444e7e2cfe97",
+      "pages": 179,
+      "tables": 305,
+      "text_chunks": 421,
+      "table_chunks": 316,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "JPMORGAN_2023Q2_10Q",
+      "source_sha256": "eef2d9c1fdb5dc82be48166487a9e451c8544aec932a01fb06309ea7cd7122f5",
+      "pages": 217,
+      "tables": 375,
+      "text_chunks": 498,
+      "table_chunks": 388,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "KRAFTHEINZ_2019_10K",
+      "source_sha256": "df1340e7b002e5f412d4c9073292d0f48a2988fd347d5a4f44d017b9680fbae2",
+      "pages": 152,
+      "tables": 105,
+      "text_chunks": 487,
+      "table_chunks": 112,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "LOCKHEEDMARTIN_2020_10K",
+      "source_sha256": "1e68051a649270779fc5cb68806612a28d7d81288ed75dd37aa1858717bf55a0",
+      "pages": 132,
+      "tables": 56,
+      "text_chunks": 443,
+      "table_chunks": 57,
+      "flagged_pages": {
+        "digit_mismatch": [
+          45,
+          84,
+          85,
+          87
+        ]
+      }
+    },
+    {
+      "doc_name": "LOCKHEEDMARTIN_2021_10K",
+      "source_sha256": "d2486265fedea887bcc621f0b2dbb9670e66fe05203e1378b8e650c9564732fb",
+      "pages": 136,
+      "tables": 55,
+      "text_chunks": 458,
+      "table_chunks": 56,
+      "flagged_pages": {
+        "digit_mismatch": [
+          83,
+          84,
+          87
+        ]
+      }
+    },
+    {
+      "doc_name": "LOCKHEEDMARTIN_2022_10K",
+      "source_sha256": "9a2317300d0f1e2623ba291fe9ec38fc779c1d1ad989dcfe6f862b77435c6923",
+      "pages": 130,
+      "tables": 58,
+      "text_chunks": 416,
+      "table_chunks": 58,
+      "flagged_pages": {
+        "digit_mismatch": [
+          46,
+          78,
+          79,
+          82
+        ]
+      }
+    },
+    {
+      "doc_name": "MGMRESORTS_2022Q4_EARNINGS",
+      "source_sha256": "fe9126b17c3656e50d53741b13cb5fb233d4adaf922e4d84072b1d5e564fbfbd",
+      "pages": 15,
+      "tables": 16,
+      "text_chunks": 33,
+      "table_chunks": 16,
+      "flagged_pages": {
+        "digit_mismatch": [
+          4
+        ]
+      }
+    },
+    {
+      "doc_name": "MGMRESORTS_2022_10K",
+      "source_sha256": "130b96c1309c97aaedcabee2fa5d5421e54491e618273bd33c3b1aeddad323ec",
+      "pages": 220,
+      "tables": 77,
+      "text_chunks": 627,
+      "table_chunks": 81,
+      "flagged_pages": {
+        "digit_mismatch": [
+          36,
+          38,
+          84,
+          90,
+          96,
+          97
+        ]
+      }
+    },
+    {
+      "doc_name": "MGMRESORTS_2023Q2_10Q",
+      "source_sha256": "09c02fd40073570ae0826d707674154a9cd55a895e94096a82fcf0a4447ea64d",
+      "pages": 62,
+      "tables": 53,
+      "text_chunks": 163,
+      "table_chunks": 56,
+      "flagged_pages": {
+        "digit_mismatch": [
+          27,
+          28
+        ]
+      }
+    },
+    {
+      "doc_name": "NETFLIX_2015_10K",
+      "source_sha256": "b22ca874ef08f383bd0b1071677d44f4a242af668f855f00dc9c6d4ac94148e2",
+      "pages": 72,
+      "tables": 43,
+      "text_chunks": 231,
+      "table_chunks": 44,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "NETFLIX_2017_10K",
+      "source_sha256": "981a69bba010dd1709c74ccec9ca26c61635c02a4f22b76345d26021e88077d6",
+      "pages": 73,
+      "tables": 42,
+      "text_chunks": 227,
+      "table_chunks": 43,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "NIKE_2021_10K",
+      "source_sha256": "73b54e5e0b1b0b33e51ac314f6d9a9db0bcc286269feb24a3445a5f1ff0f7789",
+      "pages": 109,
+      "tables": 64,
+      "text_chunks": 375,
+      "table_chunks": 66,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "PAYPAL_2022_10K",
+      "source_sha256": "0c1dd6cd170261c6bd778de382a211a56a3bb1e009a429246370c97fa0defab3",
+      "pages": 134,
+      "tables": 79,
+      "text_chunks": 417,
+      "table_chunks": 81,
+      "flagged_pages": {
+        "digit_mismatch": [
+          94
+        ]
+      }
+    },
+    {
+      "doc_name": "PEPSICO_2022_10K",
+      "source_sha256": "7d8a9f3374e429c58f101319e2da8a0e601a89859e1e4f6854163dd5f8ce6b47",
+      "pages": 503,
+      "tables": 99,
+      "text_chunks": 1066,
+      "table_chunks": 103,
+      "flagged_pages": {
+        "digit_mismatch": [
+          33,
+          53,
+          106
+        ]
+      }
+    },
+    {
+      "doc_name": "PEPSICO_2023_8K_dated-2023-05-30",
+      "source_sha256": "8e8f99f270b065e105636f54b2684f4c4170b3fc80845ae2f393bf66f3291d2c",
+      "pages": 172,
+      "tables": 0,
+      "text_chunks": 471,
+      "table_chunks": 0,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "PFIZER_2021_10K",
+      "source_sha256": "ff3307d5f633c5dbe59a976f5ff5e086af04ba5a5135f2b6411c89538a22a665",
+      "pages": 143,
+      "tables": 94,
+      "text_chunks": 551,
+      "table_chunks": 99,
+      "flagged_pages": {
+        "digit_mismatch": [
+          97
+        ]
+      }
+    },
+    {
+      "doc_name": "ULTABEAUTY_2023Q4_EARNINGS",
+      "source_sha256": "c7df6210a627042e231c9579982648a43f3ff8b630b4020540330c2a85e0d781",
+      "pages": 9,
+      "tables": 8,
+      "text_chunks": 18,
+      "table_chunks": 8,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "ULTABEAUTY_2023_10K",
+      "source_sha256": "cdf2ebcfbc2eb9ecf880126d38b186cac1f683dae5bcb50cad15176bfc449ff4",
+      "pages": 105,
+      "tables": 50,
+      "text_chunks": 303,
+      "table_chunks": 50,
+      "flagged_pages": {}
+    },
+    {
+      "doc_name": "WALMART_2018_10K",
+      "source_sha256": "661512df698c895a4a5ab3d4ab879fd8ffc8f17a9038e27bcb208401982b6c15",
+      "pages": 304,
+      "tables": 75,
+      "text_chunks": 814,
+      "table_chunks": 79,
+      "flagged_pages": {
+        "empty_page": [
+          59
+        ]
+      }
+    },
+    {
+      "doc_name": "WALMART_2020_10K",
+      "source_sha256": "0f9e2ebc9432caef54fe932ec91ccc6fea3eac89f370073462ae002eabb71a34",
+      "pages": 170,
+      "tables": 64,
+      "text_chunks": 519,
+      "table_chunks": 67,
+      "flagged_pages": {
+        "empty_page": [
+          53,
+          56,
+          70
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+variant,questions,hit@1,hit@5,mrr@10,pages_hit@5,pages_hit@5 metrics-generated,pages_hit@5 domain-relevant,pages_hit@5 novel-generated,chunks,filings
+page (team),111,0.117,0.234,0.179,0.234,0.216,0.194,0.289,7997,58
+w300 (team),111,0.117,0.261,0.188,0.27,0.27,0.194,0.342,20396,58
+cards text,111,0.09,0.189,0.132,0.198,0.081,0.167,0.342,27495,58
+cards embed_text,111,0.117,0.252,0.176,0.252,0.135,0.278,0.342,27495,58
