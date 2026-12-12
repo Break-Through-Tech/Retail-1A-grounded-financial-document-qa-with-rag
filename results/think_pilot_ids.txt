@@ -1,0 +1,24 @@
+# B3 thinking pilot: 15 found-but-wrong + 8 correct controls (dev only)
+financebench_id_00222
+financebench_id_00517
+financebench_id_00678
+financebench_id_00685
+financebench_id_00705
+financebench_id_00711
+financebench_id_00807
+financebench_id_02987
+financebench_id_03029
+financebench_id_03718
+financebench_id_04103
+financebench_id_04735
+financebench_id_06247
+financebench_id_06655
+financebench_id_07661
+financebench_id_00070
+financebench_id_00438
+financebench_id_03620
+financebench_id_03856
+financebench_id_04080
+financebench_id_05915
+financebench_id_06741
+financebench_id_10499

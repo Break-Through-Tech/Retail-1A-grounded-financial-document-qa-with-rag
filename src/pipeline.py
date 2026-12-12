@@ -14,6 +14,8 @@ Usage, from the repository root:
     python -m src.pipeline --id financebench_id_00705                # one question, fake LLM
     python -m src.pipeline --id financebench_id_00705 --llm ollama   # one question, real model
     python -m src.pipeline --all-dev --llm ollama                    # every dev question we have filings for
+    python -m src.pipeline --all-dev --retriever dense --boost statements  # statement pages first
+    python -m src.pipeline --ids-file pilot.txt --llm ollama --think --num-ctx 16384  # reasoning on
 
 Only development questions are accepted. Frozen test IDs are refused.
 Page numbers are 0-based, like the dataset: add 1 to find a page in a PDF viewer.
@@ -34,6 +36,7 @@ from src.data.split import load_rows
 from src.eval_retrieval import allowed
 from src.retrieval.bm25 import BM25Index, config_record
 from src.retrieval.queries import load_dev_queries
+from src.retrieval.statement_boost import boost, question_statements, tag_pages
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = ROOT / "data" / "financebench_merged.jsonl"
@@ -50,6 +53,10 @@ DEFAULT_MODEL = "qwen3:8b"   # Ollama model tag
 NUM_CTX = 8192
 MAX_REPLY_TOKENS = 1024      # longest reply the model may write
 RESERVED_TOKENS = 1500       # room kept for the instructions, the question and the reply
+# With --think the model writes its reasoning before the JSON, so the reply needs far more
+# room, and so does the context window that holds the prompt plus the reply.
+THINK_REPLY_TOKENS = 6144
+THINK_MIN_CTX = 16384
 MAX_ATTEMPTS = 3             # tries per question before recording an error and moving on
 
 # Dense search (Task 10). bge-base had the best Hit@5 on the 111 dev questions
@@ -121,19 +128,27 @@ def build_dense_index(chunks: list[dict], model: str = EMBED_MODEL, revision: st
 
 
 def retrieve(question: str, index: Any, chunks: list[dict],
-             by_id: dict[str, dict], k: int = TOP_K) -> list[tuple[dict, float]]:
+             by_id: dict[str, dict], k: int = TOP_K,
+             page_tags: dict[str, frozenset[str]] | None = None) -> list[tuple[dict, float]]:
     """Top-k (chunk, score) pairs, searching only the company/year the question names.
 
     ``index`` is any retriever with ``retrieve(query, k)`` returning items that have
     ``chunk_id`` and ``score``: the BM25 index or the dense index. It ranks every chunk,
     then chunks outside the filter are skipped. This matches how src/eval_retrieval.py
     and src/task10_compare.py apply the same filter.
+
+    With ``page_tags`` (from statement_boost.tag_pages), the statement pages the question
+    needs move to the front before the top k are taken (src/retrieval/statement_boost.py).
+    Scores are the search's own, unchanged.
     """
     keep = allowed(question, chunks)
     allowed_ids = {c["chunk_id"] for c, ok in zip(chunks, keep) if ok}
     ranked = index.retrieve(question, k=len(chunks))
-    top = [r for r in ranked if r.chunk_id in allowed_ids][:k]
-    return [(by_id[r.chunk_id], r.score) for r in top]
+    ranked = [r for r in ranked if r.chunk_id in allowed_ids]
+    if page_tags is not None:
+        wanted, _rule = question_statements(question)
+        ranked = boost(ranked, wanted, page_tags, chunk_id=lambda r: r.chunk_id)
+    return [(by_id[r.chunk_id], r.score) for r in ranked[:k]]
 
 
 # ---------------------------------------------------------------- 2. prompt
@@ -203,15 +218,19 @@ class OllamaLLM:
     occasionally crashes ("CUDA error: an illegal memory access") and restarts itself.
     """
 
-    def __init__(self, model: str = DEFAULT_MODEL, num_ctx: int = NUM_CTX):
+    def __init__(self, model: str = DEFAULT_MODEL, num_ctx: int = NUM_CTX, think: bool = False):
         import ollama  # imported here so the fake LLM and the tests never need it
 
         self.client = ollama.Client()
         self.name = model
         self.num_ctx = num_ctx
+        # Thinking: qwen3 reasons first (kept apart from the JSON by Ollama), then answers.
+        self.think = think
+        self.reply_tokens = THINK_REPLY_TOKENS if think else MAX_REPLY_TOKENS
         self.options = {"temperature": 0, "seed": 42, "num_ctx": num_ctx,
-                        "num_predict": MAX_REPLY_TOKENS}
+                        "num_predict": self.reply_tokens}
         self.last_prompt_tokens = None
+        self.last_thinking_chars = None  # length of the last reasoning text, with --think
         self.last_calls = 0     # model calls the last question needed, retries included
         self.retry_wait = 10    # seconds to wait before retrying
 
@@ -225,7 +244,7 @@ class OllamaLLM:
                     messages=messages,
                     format=REPLY_SCHEMA,  # forces valid JSON in exactly this shape
                     options=self.options,
-                    think=False,          # qwen3's "thinking" text would come before the JSON
+                    think=self.think,     # off: answer at once; on: reason first, then the JSON
                 )
             except Exception as error:
                 if attempt == MAX_ATTEMPTS:
@@ -240,7 +259,8 @@ class OllamaLLM:
             time.sleep(self.retry_wait)
 
         self.last_prompt_tokens = response.prompt_eval_count
-        if (self.last_prompt_tokens or 0) > self.num_ctx - MAX_REPLY_TOKENS:
+        self.last_thinking_chars = len(getattr(response.message, "thinking", None) or "") if self.think else None
+        if (self.last_prompt_tokens or 0) > self.num_ctx - self.reply_tokens:
             # Ollama cuts an over-long prompt without raising an error.
             print(f"  warning: the prompt used {self.last_prompt_tokens} of {self.num_ctx} tokens, "
                   "so it or the reply may have been cut")
@@ -329,15 +349,20 @@ def to_response(financebench_id: str, meta: dict, retrieved: list[tuple[dict, fl
 # ---------------------------------------------------------------- 5. one question, end to end
 
 def answer_question(financebench_id: str, question: str, meta: dict, index: Any,
-                    chunks: list[dict], by_id: dict[str, dict], llm, k: int = TOP_K) -> dict:
+                    chunks: list[dict], by_id: dict[str, dict], llm, k: int = TOP_K,
+                    page_tags: dict[str, frozenset[str]] | None = None) -> dict:
     """Run one question through search, prompt, model and formatting."""
     start = time.perf_counter()
     failure = None
-    retrieved = retrieve(question, index, chunks, by_id, k)
+    retrieved = retrieve(question, index, chunks, by_id, k, page_tags)
     if not retrieved:  # nothing matched: don't ask the model to answer from nothing
         reply, raw, calls, sent = {"abstained": True}, "", 0, 0
     else:
-        system, user, sent = build_prompt(question, retrieved, llm.num_ctx - RESERVED_TOKENS)
+        # Room for the pages: the window minus the instructions, the question and the reply.
+        # A thinking model's reply is longer, so the pages get less room.
+        extra_reply = getattr(llm, "reply_tokens", MAX_REPLY_TOKENS) - MAX_REPLY_TOKENS
+        system, user, sent = build_prompt(question, retrieved,
+                                          llm.num_ctx - RESERVED_TOKENS - extra_reply)
         try:
             raw = llm.generate(system, user)
             reply = parse_reply(raw)
@@ -372,6 +397,8 @@ def main(argv: list[str] | None = None) -> None:
     which.add_argument("--id", help="one development financebench_id")
     which.add_argument("--all-dev", action="store_true",
                        help="every development question whose filing is downloaded")
+    which.add_argument("--ids-file", type=Path,
+                       help="a text file of development financebench_ids, one per line (a pilot set)")
     parser.add_argument("--llm", choices=["fake", "ollama"], default="fake")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Ollama model tag")
     parser.add_argument("--k", type=int, default=TOP_K, help="pages retrieved for the model")
@@ -381,6 +408,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--embed-revision", default=EMBED_REVISION,
                         help="pinned 40-character revision of the embedding model")
     parser.add_argument("--device", default="cpu", help="device for the embedding model: cpu, cuda or mps")
+    parser.add_argument("--boost", choices=["none", "statements"], default="none",
+                        help="statements = put the financial statement pages the question needs first")
+    parser.add_argument("--think", action="store_true",
+                        help="let the model reason before it answers (much slower; needs --num-ctx 16384)")
     parser.add_argument("--num-ctx", type=int, default=NUM_CTX,
                         help="model context window in tokens (8192 fits qwen3:8b on an 8 GB card)")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="results file for --all-dev")
@@ -389,11 +420,24 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("--k must be at least 1")
     if args.num_ctx < 2 * RESERVED_TOKENS:
         parser.error(f"--num-ctx must be at least {2 * RESERVED_TOKENS}")
+    if args.think and args.llm != "ollama":
+        parser.error("--think needs --llm ollama")
+    if args.think and args.num_ctx < THINK_MIN_CTX:
+        parser.error(f"--think needs --num-ctx {THINK_MIN_CTX} or more, to fit the reasoning")
 
     # Questions come only from the dev split. The test ID file is never opened.
     dev = {q.financebench_id: q.question for q in load_dev_queries(DATASET, DEV_IDS)}
     if args.id and args.id not in dev:
         parser.error(f"{args.id} is not a development question; test questions are never run here")
+    listed = None
+    if args.ids_file:
+        if not args.ids_file.exists():
+            parser.error(f"{args.ids_file} not found")
+        listed = [line.strip() for line in args.ids_file.read_text(encoding="utf-8").splitlines()
+                  if line.strip() and not line.startswith("#")]
+        outside = [i for i in listed if i not in dev]
+        if outside:
+            parser.error(f"not development questions (test questions are never run here): {outside}")
 
     # Question type and filing name only. Answers and evidence are never read.
     meta = {
@@ -410,7 +454,13 @@ def main(argv: list[str] | None = None) -> None:
         parser.error(f"{CHUNKS} not found; run download_pdfs.py, extract_text.py and chunk.py first")
     chunks, by_id = load_chunks()
     have = {c["doc_name"] for c in chunks}
-    ids = [args.id] if args.id else [i for i in sorted(dev) if meta[i]["doc_name"] in have]
+    if listed is not None:
+        missing = [i for i in listed if meta[i]["doc_name"] not in have]
+        if missing:
+            parser.error(f"filings not downloaded for: {missing}")
+        ids = listed
+    else:
+        ids = [args.id] if args.id else [i for i in sorted(dev) if meta[i]["doc_name"] in have]
     if args.id and meta[args.id]["doc_name"] not in have:
         parser.error(f"the filing for {args.id} ({meta[args.id]['doc_name']}) is not downloaded")
 
@@ -418,22 +468,31 @@ def main(argv: list[str] | None = None) -> None:
         index = build_dense_index(chunks, args.embed_model, args.embed_revision, args.device)
     else:
         index = build_index(chunks)
-    llm = FakeLLM() if args.llm == "fake" else OllamaLLM(args.model, args.num_ctx)
+    page_tags = None
+    if args.boost == "statements":
+        page_tags = tag_pages(chunks)
+        print(f"statement boost on: {sum(bool(t) for t in page_tags.values())} of {len(chunks)} "
+              "pages tagged as statement pages")
+    llm = FakeLLM() if args.llm == "fake" else OllamaLLM(args.model, args.num_ctx, args.think)
 
     if args.id:
-        result = answer_question(args.id, dev[args.id], meta[args.id], index, chunks, by_id, llm, args.k)
+        result = answer_question(args.id, dev[args.id], meta[args.id], index, chunks, by_id, llm,
+                                 args.k, page_tags)
         print(json.dumps(result, indent=2))
         return
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8") as f:
         for n, fid in enumerate(ids, start=1):
-            result = answer_question(fid, dev[fid], meta[fid], index, chunks, by_id, llm, args.k)
+            result = answer_question(fid, dev[fid], meta[fid], index, chunks, by_id, llm,
+                                     args.k, page_tags)
             f.write(json.dumps(result) + "\n")
             status = "ERROR" if "error" in result else "abstained" if result["abstained"] else "answered"
             tokens = getattr(llm, "last_prompt_tokens", None)
+            thought = getattr(llm, "last_thinking_chars", None)
             print(f"[{n}/{len(ids)}] {fid}  {status}  citations={len(result['citations'])}  "
-                  f"{result['latency_ms']} ms" + (f"  prompt_tokens={tokens}" if tokens else ""))
+                  f"{result['latency_ms']} ms" + (f"  prompt_tokens={tokens}" if tokens else "")
+                  + (f"  thinking_chars={thought}" if thought is not None else ""))
 
     run_record = {
         "date": date.today().isoformat(),
@@ -447,6 +506,9 @@ def main(argv: list[str] | None = None) -> None:
                      + " + company/year filter",
         "embed_revision": args.embed_revision if args.retriever == "dense" else None,
         "bm25_config": config_record() if args.retriever == "bm25" else None,
+        "boost": args.boost,
+        "think": args.think,
+        "ids_file": args.ids_file.name if args.ids_file else None,
         "questions": len(ids),
     }
     args.out.with_suffix(".meta.json").write_text(json.dumps(run_record, indent=2) + "\n", encoding="utf-8")
