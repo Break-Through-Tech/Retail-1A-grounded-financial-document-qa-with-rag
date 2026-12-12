@@ -120,6 +120,7 @@ def chunk_docs(docs, strategy="page", size=300, overlap=50):
 
 
 def main():
+    """Chunk the dev filings three ways and write one JSONL file per way."""
     dev = dev_filings()
     docs = {name: pages for name, pages in load_pages().items() if name in dev}
     print(f"chunking {len(docs)} dev filings")

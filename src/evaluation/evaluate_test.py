@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _commit() -> str:
+    """Full hash of the current Git commit, or 'unknown'."""
     try:
         return subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
@@ -48,6 +49,7 @@ def _commit() -> str:
 
 
 def _git_provenance() -> dict[str, object]:
+    """The current commit and whether the working tree has uncommitted changes."""
     try:
         dirty = bool(
             subprocess.check_output(
@@ -60,6 +62,7 @@ def _git_provenance() -> dict[str, object]:
 
 
 def _require_clean_worktree() -> None:
+    """Raise RuntimeError if the working tree has uncommitted changes."""
     provenance = _git_provenance()
     if provenance["dirty"]:
         raise RuntimeError(
@@ -136,6 +139,7 @@ def load_rankings(
 
 
 def gold_for_dataset(dataset: Path, queries: Iterable[DevQuery]) -> dict[str, list[dict[str, Any]]]:
+    """Gold evidence pages for each query, read from the dataset; every query must be found."""
     wanted = {query.financebench_id for query in queries}
     gold: dict[str, list[dict[str, Any]]] = {}
     with dataset.open(encoding="utf-8") as handle:
@@ -238,6 +242,7 @@ def write_outputs(
 
 
 def _manifest_path(root: Path, relative_path: str, label: str) -> Path:
+    """Resolve a path listed in a manifest; raise ValueError if it leaves the manifest root."""
     candidate = (root / relative_path).resolve()
     if candidate != root.resolve() and root.resolve() not in candidate.parents:
         raise ValueError(f"{label} path escapes its manifest root: {relative_path}")
@@ -308,6 +313,7 @@ def run_from_files(
     dataset: Path = DEFAULT_DATASET,
     test_ids_path: Path = DEFAULT_TEST_IDS,
 ) -> dict[str, float | int]:
+    """Evaluate frozen rankings on the test questions and write the results to output_dir."""
     _require_clean_worktree()
     queries = load_test_queries(dataset, test_ids_path)
     gold = gold_for_dataset(dataset, queries)
@@ -329,6 +335,7 @@ def run_from_files(
 
 
 def main() -> int:
+    """Command line: evaluate a frozen rankings file and print the metrics as JSON."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rankings", type=Path, required=True)
     parser.add_argument("--config", type=Path, required=True)

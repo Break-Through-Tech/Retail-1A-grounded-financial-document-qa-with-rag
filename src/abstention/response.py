@@ -83,6 +83,7 @@ class GeneratedAnswer:
 
 
 def _scope_text(decision: EvidenceDecision) -> str:
+    """Describe the companies and years a decision named, such as 'AMD / fiscal year 2022'."""
     parts = []
     if decision.named_companies:
         parts.append(" and ".join(decision.named_companies))
@@ -123,6 +124,7 @@ def abstention_message(reason: str, decision: EvidenceDecision) -> str:
 
 
 def _question_fields(question_row: Mapping[str, Any] | None) -> dict[str, Any]:
+    """The id, type and reasoning fields of a question row (None when missing)."""
     row = question_row or {}
     return {
         "financebench_id": row.get("financebench_id"),
@@ -132,11 +134,13 @@ def _question_fields(question_row: Mapping[str, Any] | None) -> dict[str, Any]:
 
 
 def _page_ref(chunk_id: str, chunk_meta: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+    """The filing name and page number of one chunk."""
     meta = chunk_meta.get(chunk_id, {})
     return {"doc_name": meta.get("doc_name"), "evidence_page_num": meta.get("page_num")}
 
 
 def _unused(results: Sequence[Any], cited: set[str], chunk_meta: Mapping[str, Mapping[str, Any]]) -> list[dict]:
+    """Pages that were retrieved but not cited, each listed once, in search order."""
     seen, out = set(), []
     for item in results:
         if item.chunk_id in cited:

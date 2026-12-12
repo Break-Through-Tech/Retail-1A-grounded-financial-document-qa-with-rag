@@ -82,6 +82,7 @@ DEV_DOCS = [
 
 
 def main():
+    """Download every listed filing that is not already in data/pdfs/."""
     OUT.mkdir(parents=True, exist_ok=True)
     for name in DOCS + DEV_DOCS:
         path = OUT / f"{name}.pdf"

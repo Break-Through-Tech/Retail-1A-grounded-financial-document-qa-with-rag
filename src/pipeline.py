@@ -202,6 +202,7 @@ class FakeLLM:
     num_ctx = NUM_CTX
 
     def generate(self, system: str, user: str) -> str:
+        """Return a fixed JSON reply without calling any model."""
         return json.dumps({
             "citations": [{"source": 1, "quote": "(fake quote)"}],
             "calculation_steps": [],
@@ -219,6 +220,7 @@ class OllamaLLM:
     """
 
     def __init__(self, model: str = DEFAULT_MODEL, num_ctx: int = NUM_CTX, think: bool = False):
+        """Connect to Ollama and set the model, context window and thinking mode."""
         import ollama  # imported here so the fake LLM and the tests never need it
 
         self.client = ollama.Client()
@@ -235,6 +237,7 @@ class OllamaLLM:
         self.retry_wait = 10    # seconds to wait before retrying
 
     def generate(self, system: str, user: str) -> str:
+        """Send the prompt to Ollama and return its JSON reply, retrying failed calls."""
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         for attempt in range(1, MAX_ATTEMPTS + 1):
             self.last_calls = attempt
@@ -383,6 +386,7 @@ def git_commit() -> str:
     """Current commit, marked "+dirty" if the code has uncommitted changes (as in eval_retrieval.py)."""
     try:
         def git(*args):
+            """Run one git command in the repository and return its output."""
             return subprocess.run(["git", *args], capture_output=True, text=True,
                                   check=True, cwd=ROOT).stdout.strip()
         dirty = git("status", "--porcelain", "--untracked-files=no") != ""
@@ -392,6 +396,7 @@ def git_commit() -> str:
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Command line: answer one, a list of, or all development questions and save the results."""
     parser = argparse.ArgumentParser(description="Answer development questions with the RAG pipeline.")
     which = parser.add_mutually_exclusive_group(required=True)
     which.add_argument("--id", help="one development financebench_id")

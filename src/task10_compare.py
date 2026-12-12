@@ -73,6 +73,7 @@ def allowed(question, chunks):
 
 
 def load_gold():
+    """Gold evidence pages (doc_name, evidence_page_num) for every question in the dataset."""
     gold = {}
     for line in DATASET.open():
         r = json.loads(line)
@@ -92,11 +93,13 @@ class Filtered:
     """
 
     def __init__(self, inner, n_chunks):
+        """Wrap inner, a retriever over n_chunks chunks; no filter until keep is set."""
         self.inner = inner
         self.n = n_chunks
         self.keep = None
 
     def retrieve(self, query, k):
+        """Top k chunks of the wrapped retriever that pass the filter."""
         hits = self.inner.retrieve(query, self.n)
         if self.keep is not None:
             hits = [h for h in hits if h.chunk_id in self.keep]
@@ -107,10 +110,12 @@ class Hybrid:
     """BM25 and dense results fused with reciprocal rank fusion (no reranker)."""
 
     def __init__(self, parts, depth=100):
+        """Fuse the given retrievers, reading depth results from each."""
         self.parts = parts
         self.depth = depth
 
     def retrieve(self, query, k):
+        """Top k chunks after fusing each retriever's ranking with RRF."""
         from src.retrieval.rerank import rrf_fuse
         lists = [list(p.retrieve(query, self.depth)) for p in self.parts]
         return rrf_fuse([l for l in lists if l])[:k]
@@ -161,6 +166,7 @@ def search(kind, retriever, question, k, keep_ids):
 
 
 def run_one(chunk_key, kind, args, number):
+    """Build one search setup, run every dev question through it and return the log row."""
     fname, chunking, size, overlap = CHUNK_FILES[chunk_key]
     chunks = [json.loads(l) for l in (PROC / fname).open()]
     by_id = {c["chunk_id"]: c for c in chunks}
@@ -205,6 +211,7 @@ def run_one(chunk_key, kind, args, number):
 
 
 def append(row):
+    """Append one row to the comparison log, writing the header if the file is new."""
     LOG.parent.mkdir(exist_ok=True)
     new = not LOG.exists()
     with LOG.open("a", newline="") as f:
@@ -215,6 +222,7 @@ def append(row):
 
 
 def next_run():
+    """Next run number: one more than the rows already in the log."""
     if not LOG.exists():
         return 1
     with LOG.open() as f:
@@ -222,6 +230,7 @@ def next_run():
 
 
 def main():
+    """Command line: run the chosen search setup(s) and log the scores."""
     p = argparse.ArgumentParser()
     p.add_argument("--chunks", choices=list(CHUNK_FILES), default="page")
     p.add_argument(

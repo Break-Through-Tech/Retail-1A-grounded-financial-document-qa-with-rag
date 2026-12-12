@@ -35,6 +35,7 @@ def extract_pages(pdf_dir: Path = PDF_DIR, output: Path = OUT) -> int:
 
 
 def main():
+    """Command line: extract the text of every PDF in data/pdfs/."""
     extract_pages()
 
 

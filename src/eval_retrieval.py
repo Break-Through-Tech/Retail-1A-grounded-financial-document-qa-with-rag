@@ -40,6 +40,7 @@ COLUMNS = [
 
 
 def tokens(text):
+    """Set of lowercase words and numbers in a text, used for the text-overlap checks."""
     return set(re.findall(r"[a-z0-9][a-z0-9,.]*", text.lower()))
 
 
@@ -79,6 +80,7 @@ def ceiling(chunk_file, questions):
 
 
 def evaluate(chunk_file, questions, use_metadata=False):
+    """TF-IDF scores for one chunk file: Hit@1, Hit@5, Text Hit@5 and MRR@10."""
     chunks = [json.loads(l) for l in (PROC / chunk_file).open()]
     vec = TfidfVectorizer(stop_words="english", ngram_range=(1, 2), min_df=2)
     matrix = vec.fit_transform(c["text"] for c in chunks)
@@ -117,6 +119,7 @@ def evaluate(chunk_file, questions, use_metadata=False):
 
 
 def shell(cmd, default="unknown"):
+    """Output of a shell command, or default if it fails."""
     try:
         return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip()
     except Exception:
@@ -124,6 +127,7 @@ def shell(cmd, default="unknown"):
 
 
 def next_run_number():
+    """Next run number: one more than the rows already in the log."""
     if not LOG.exists():
         return 1
     with LOG.open() as f:
@@ -163,6 +167,7 @@ def dev_questions():
 
 
 def main():
+    """Score every chunking setting with TF-IDF and log one run per setting."""
     questions, n_filings = dev_questions()
     print(f"{len(questions)} dev questions over {n_filings} filings")
 

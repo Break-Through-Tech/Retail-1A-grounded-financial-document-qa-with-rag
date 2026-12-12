@@ -43,6 +43,7 @@ def short_reasoning(label):
 # ---------- Part 1: explore ----------
 
 def explore():
+    """Part 1: count the dev questions by kind and save the table."""
     dev = set((SPLITS / "dev_ids.txt").read_text().split())
     df = pd.read_json(ROOT / "data" / "financebench_merged.jsonl", lines=True)
     df = df[df.financebench_id.isin(dev)].copy()
@@ -74,6 +75,7 @@ def tfidf_ranker(chunks):
     matrix = vec.fit_transform(c["text"] for c in chunks)
 
     def rank(question):
+        """Indexes of all chunks, best TF-IDF match first."""
         sims = cosine_similarity(vec.transform([question]), matrix)[0]
         return np.argsort(-sims, kind="stable").tolist()
     return rank
@@ -85,11 +87,13 @@ def bm25_ranker(chunks):
     position = {c["chunk_id"]: i for i, c in enumerate(chunks)}
 
     def rank(question):
+        """Indexes of all chunks, best BM25 match first."""
         return [position[r.chunk_id] for r in index.retrieve(question, len(chunks))]
     return rank
 
 
 def search_test():
+    """Part 2: run TF-IDF and BM25 with the filter off and on, then save the tables."""
     chunks = [json.loads(l) for l in (PROC / CHUNKS).open()]
     chunk_tokens = [tokens(c["text"]) for c in chunks]
     questions, n_filings = dev_questions()
@@ -188,6 +192,7 @@ def log_bm25_runs(overall, n_questions, n_filings, cap):
 
 
 def main():
+    """Run Part 1 and Part 2."""
     OUT.mkdir(parents=True, exist_ok=True)
     explore()
     search_test()

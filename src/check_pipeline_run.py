@@ -32,6 +32,7 @@ def squash(text: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Score a pipeline run file and print the counts, then some answers next to the key."""
     parser = argparse.ArgumentParser(description="Score a pipeline run on development questions.")
     parser.add_argument("--run", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--show", type=int, default=10, help="answers to print for reading by hand")

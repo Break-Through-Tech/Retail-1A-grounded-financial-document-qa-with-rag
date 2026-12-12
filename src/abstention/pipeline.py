@@ -41,7 +41,8 @@ class EvidenceChunk:
 class AnswerGenerator(Protocol):
     """Writes an answer from evidence, or declines by returning ``text=None``."""
 
-    def generate(self, question: str, evidence: Sequence[EvidenceChunk]) -> GeneratedAnswer: ...
+    def generate(self, question: str, evidence: Sequence[EvidenceChunk]) -> GeneratedAnswer:
+        """Answer the question from the evidence, or return text=None to decline."""
 
 
 class GroundedQA:

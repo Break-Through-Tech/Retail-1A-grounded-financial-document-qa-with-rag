@@ -103,6 +103,7 @@ def confidence_from_score(score: float, threshold: float, scale: float) -> float
 
 
 def _check_scores(results: Sequence[Any]) -> None:
+    """Raise ValueError if any result's score is missing, boolean or not finite."""
     for item in results:
         score = getattr(item, "score", None)
         if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
@@ -110,6 +111,7 @@ def _check_scores(results: Sequence[Any]) -> None:
 
 
 def _derive_companies(chunk_meta: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """Sorted company names found in the chunk metadata."""
     return sorted({m["company"] for m in chunk_meta.values() if isinstance(m.get("company"), str)})
 
 
@@ -179,6 +181,7 @@ class EvidencePolicy:
     tuning: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        """Check the settings: finite numbers, a positive scale and a boolean scope check."""
         for name in ("threshold", "confidence_scale"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):

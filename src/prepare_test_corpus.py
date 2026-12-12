@@ -37,6 +37,7 @@ def test_filings(dataset: Path = DEFAULT_DATASET, ids_path: Path = DEFAULT_TEST_
 
 
 def _sha256(path: Path) -> str:
+    """SHA-256 hash of a file, read in 1 MB blocks, as hex."""
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(1 << 20), b""):
@@ -45,6 +46,7 @@ def _sha256(path: Path) -> str:
 
 
 def _file_record(path: Path, root: Path) -> dict[str, object]:
+    """A file's path relative to root, its size and its SHA-256 hash."""
     return {
         "path": str(path.relative_to(root)),
         "bytes": path.stat().st_size,
@@ -53,6 +55,7 @@ def _file_record(path: Path, root: Path) -> dict[str, object]:
 
 
 def _dirty() -> bool:
+    """True if the working tree has uncommitted changes (or Git cannot tell)."""
     try:
         return bool(
             subprocess.check_output(
@@ -64,6 +67,7 @@ def _dirty() -> bool:
 
 
 def _reject_development_path(path: Path, label: str) -> None:
+    """Raise ValueError if path is inside the development PDF or processed folders."""
     resolved = path.resolve()
     protected = (
         (ROOT / "data" / "pdfs").resolve(),
@@ -79,6 +83,7 @@ def select_test_docs(docs: dict[str, list[dict[str, object]]], required: set[str
 
 
 def _commit() -> str:
+    """Full hash of the current Git commit, or 'unknown'."""
     try:
         return subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
@@ -166,6 +171,7 @@ def prepare_test_corpus(
 
 
 def main() -> int:
+    """Command line: build the isolated test corpus and print its manifest."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pdf-dir", type=Path, default=DEFAULT_PDF_DIR)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)

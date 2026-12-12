@@ -25,6 +25,7 @@ SETTINGS = [
 
 
 def score(chunks, rank, questions, use_filter):
+    """Hit@1, Hit@5, Text Hit@5 and MRR@10 of one ranker over the dev questions."""
     chunk_tokens = [tokens(c["text"]) for c in chunks]
     totals = {"hit@1": 0, "hit@5": 0, "thit@5": 0, "mrr@10": 0.0}
     for q in questions:
@@ -46,6 +47,7 @@ def score(chunks, rank, questions, use_filter):
 
 
 def main():
+    """Rerun the 300- and 600-word chunks with BM25 and log the scores."""
     questions, n_filings = dev_questions()
     run = next_run_number()
     who = shell(["git", "config", "user.name"])

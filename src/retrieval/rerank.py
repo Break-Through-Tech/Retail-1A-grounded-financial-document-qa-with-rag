@@ -38,12 +38,15 @@ RRF_K = 60
 class PairScorer(Protocol):
     """Scores (question, chunk text) pairs; higher means more relevant."""
 
-    def score_pairs(self, query: str, texts: Sequence[str]) -> np.ndarray: ...
+    def score_pairs(self, query: str, texts: Sequence[str]) -> np.ndarray:
+        """One relevance score per text for this query, higher is more relevant."""
 
-    def describe(self) -> dict[str, Any]: ...
+    def describe(self) -> dict[str, Any]:
+        """Settings that identify the scorer, for logging."""
 
 
 def _check_int(name: str, value: object, minimum: int = 1) -> None:
+    """Raise unless value is an int (not a bool) of at least minimum."""
     if isinstance(value, bool) or not isinstance(value, int):
         raise TypeError(f"{name} must be int, got {type(value).__name__}")
     if value < minimum:
@@ -51,6 +54,7 @@ def _check_int(name: str, value: object, minimum: int = 1) -> None:
 
 
 def _check_query(query: object) -> None:
+    """Raise unless query is a string with some non-space text."""
     if not isinstance(query, str):
         raise TypeError(f"query must be str, got {type(query).__name__}")
     if not query.strip():
@@ -58,6 +62,7 @@ def _check_query(query: object) -> None:
 
 
 def _check_methods(obj: object, label: str, methods: Sequence[str]) -> None:
+    """Raise TypeError if obj lacks any of the named methods."""
     missing = [m for m in methods if not callable(getattr(obj, m, None))]
     if missing:
         raise TypeError(f"{label} is missing required method(s): {missing}")
@@ -165,6 +170,7 @@ class SearchOutput:
 
     @property
     def latency_ms(self) -> float:
+        """Total time of both stages, in milliseconds."""
         return self.retrieve_ms + self.rerank_ms
 
 

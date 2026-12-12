@@ -117,6 +117,7 @@ class ExcludingRetriever:
     """
 
     def __init__(self, base: Any, chunk_doc: Mapping[str, str], excluded_doc: str) -> None:
+        """Wrap base; hide every chunk whose filing is excluded_doc."""
         self._base = base
         self._chunk_doc = chunk_doc
         self._excluded = excluded_doc
@@ -247,6 +248,7 @@ def collect_items(
 
 
 def _ratio(numerator: int, denominator: int) -> float | None:
+    """numerator / denominator, or None when the denominator is 0."""
     return numerator / denominator if denominator else None
 
 
@@ -457,6 +459,7 @@ def tune_policy(
 
 
 def _sha256(path: Path) -> str:
+    """SHA-256 hash of a file's bytes, as hex."""
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
@@ -517,9 +520,11 @@ def write_sweep(points: Sequence[Mapping[str, Any]], path: Path) -> Path:
 
 
 def _summary(label: str, outcome: TuningOutcome) -> str:
+    """One printable line with the tuned threshold and the main rates for each condition."""
     pooled, full, withheld = (outcome.by_condition[k] for k in ("pooled", "full", "withheld"))
 
     def fmt(value: Any) -> str:
+        """A rate to 3 decimals, or 'n/a' when it is None."""
         return "n/a" if value is None else f"{value:.3f}"
 
     low, high = outcome.bootstrap["unsupported_answer_rate"]
