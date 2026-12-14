@@ -409,6 +409,10 @@ The Streamlit demo, end-to-end answer pipeline, and latency reporting are implem
 - Deploying a model
 - Metrics and testing
 - Documentation
+
+##License
+
+This project is listed under the MIT license. 
  
 ## References
  
